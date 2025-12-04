@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025년 12월 회식 날짜 조율</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(to bottom right, #eff6ff, #e0e7ff);
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+            <h1 class="text-3xl font-bold text-center mb-2 text-gray-800">
+                🍽️ 2025년 12월 회식 날짜 조율
+            </h1>
+            <p class="text-center text-gray-600 mb-6">
+                불가능한 날짜를 클릭하여 X 표시하세요
+            </p>
+
+            <div id="nameInputSection" class="mb-6">
+                <div class="flex gap-2">
+                    <input
+                        type="text"
+                        id="userName"
+                        placeholder="이름을 입력하세요"
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    />
+                    <button
+                        onclick="startScheduling()"
+                        class="px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                    >
+                        시작
+                    </button>
+                </div>
+            </div>
+
+            <div id="userInfoSection" class="mb-6 hidden">
+                <div class="flex items-center justify-between bg-blue-50 p-4 rounded-lg">
+                    <div class="text-lg">
+                        <span class="text-gray-600">참여자:</span>
+                        <span id="currentUserName" class="ml-2 font-bold text-blue-600"></span>
+                    </div>
+                    <button
+                        onclick="changeName()"
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm"
+                    >
+                        이름 변경
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-2 mb-4">
+                <div class="text-center font-bold py-2 text-red-600">일</div>
+                <div class="text-center font-bold py-2 text-gray-700">월</div>
+                <div class="text-center font-bold py-2 text-gray-700">화</div>
+                <div class="text-center font-bold py-2 text-gray-700">수</div>
+                <div class="text-center font-bold py-2 text-gray-700">목</div>
+                <div class="text-center font-bold py-2 text-gray-700">금</div>
+                <div class="text-center font-bold py-2 text-blue-600">토</div>
+            </div>
+
+            <div id="calendar" class="grid grid-cols-7 gap-2"></div>
+
+            <div class="mt-6 p-4 bg-green-50 rounded-lg">
+                <h3 class="font-bold text-lg mb-3 text-green-800">
+                    📅 추천 날짜 (불가능한 사람이 적은 순)
+                </h3>
+                <div id="recommendations" class="space-y-2"></div>
+            </div>
+
+            <div class="mt-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-600">
+                <p>💡 <strong>사용 방법:</strong></p>
+                <ul class="list-disc list-inside mt-2 space-y-1">
+                    <li>이름을 입력한 후 불가능한 날짜를 클릭하세요</li>
+                    <li>다시 클릭하면 X 표시가 해제됩니다</li>
+                    <li>숫자 배지는 불가능한 사람 수를 나타냅니다</li>
+                    <li>이 링크를 팀원들과 공유하세요!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let calendar = {};
+        let userName = '';
+        const STORAGE_KEY = 'dinner-calendar-2025-12';
+
+        // LocalStorage에서 데이터 로드
+        function loadCalendar() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                calendar = JSON.parse(saved);
+            }
+        }
+
+        // LocalStorage에 데이터 저장
+        function saveCalendar() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(calendar));
+        }
+
+        // 이름 입력 완료
+        function startScheduling() {
+            const input = document.getElementById('userName');
+            userName = input.value.trim();
+            if (!userName) {
+                alert('이름을 입력해주세요!');
+                return;
+            }
+            document.getElementById('nameInputSection').classList.add('hidden');
+            document.getElementById('userInfoSection').classList.remove('hidden');
+            document.getElementById('currentUserName').textContent = userName;
+            renderCalendar();
+        }
+
+        // 이름 변경
+        function changeName() {
+            document.getElementById('nameInputSection').classList.remove('hidden');
+            document.getElementById('userInfoSection').classList.add('hidden');
+            document.getElementById('userName').value = userName;
+        }
+
+        // 날짜 토글
+        function toggleDate(day) {
+            if (!userName) {
+                alert('이름을 먼저 입력해주세요!');
+                return;
+            }
+
+            const dateKey = `2025-12-${day}`;
+            if (!calendar[dateKey]) {
+                calendar[dateKey] = [];
+            }
+
+            const userIndex = calendar[dateKey].indexOf(userName);
+            if (userIndex > -1) {
+                calendar[dateKey].splice(userIndex, 1);
+            } else {
+                calendar[dateKey].push(userName);
+            }
+
+            saveCalendar();
+            renderCalendar();
+        }
+
+        // 달력 렌더링
+        function renderCalendar() {
+            const calendarEl = document.getElementById('calendar');
+            calendarEl.innerHTML = '';
+
+            const firstDay = new Date(2025, 11, 1).getDay(); // 12월 1일의 요일
+            const daysInMonth = 31;
+
+            // 빈 칸 추가
+            for (let i = 0; i < firstDay; i++) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'aspect-square';
+                calendarEl.appendChild(emptyDiv);
+            }
+
+            // 날짜 추가
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `2025-12-${day}`;
+                const markedUsers = calendar[dateKey] || [];
+                const markCount = markedUsers.length;
+                const isUserMarked = markedUsers.includes(userName);
+                const dayOfWeek = (firstDay + day - 1) % 7;
+                const isSunday = dayOfWeek === 0;
+                const isSaturday = dayOfWeek === 6;
+
+                const dayDiv = document.createElement('div');
+                dayDiv.className = `aspect-square border rounded-lg p-2 cursor-pointer transition-all relative ${
+                    isUserMarked ? 'bg-red-100 border-red-400' : 'bg-white hover:bg-gray-50'
+                } ${isSunday ? 'text-red-600' : isSaturday ? 'text-blue-600' : 'text-gray-800'}`;
+                dayDiv.title = markedUsers.length > 0 ? `불가능: ${markedUsers.join(', ')}` : '가능';
+                dayDiv.onclick = () => toggleDate(day);
+
+                dayDiv.innerHTML = `
+                    <div class="font-semibold text-sm">${day}</div>
+                    ${isUserMarked ? '<div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-red-500 text-4xl font-bold">✕</div>' : ''}
+                    ${markCount > 0 ? `<div class="absolute bottom-1 right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">${markCount}</div>` : ''}
+                `;
+
+                calendarEl.appendChild(dayDiv);
+            }
+
+            renderRecommendations();
+        }
+
+        // 추천 날짜 렌더링
+        function renderRecommendations() {
+            const recommendationsEl = document.getElementById('recommendations');
+            const dateCounts = [];
+
+            for (let day = 1; day <= 31; day++) {
+                const dateKey = `2025-12-${day}`;
+                const count = (calendar[dateKey] || []).length;
+                dateCounts.push({ day, count });
+            }
+
+            dateCounts.sort((a, b) => a.count - b.count);
+            const top5 = dateCounts.slice(0, 5);
+
+            recommendationsEl.innerHTML = top5.map((item, index) => `
+                <div class="flex items-center justify-between bg-white p-3 rounded-lg">
+                    <span class="font-semibold">${index + 1}. 12월 ${item.day}일</span>
+                    <span class="text-sm text-gray-600">
+                        ${item.count === 0 ? '✅ 모두 가능!' : `❌ ${item.count}명 불가`}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // 엔터키로 이름 입력
+        document.getElementById('userName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startScheduling();
+            }
+        });
+
+        // 초기 로드
+        loadCalendar();
+        renderCalendar();
+    </script>
+</body>
+</html>
